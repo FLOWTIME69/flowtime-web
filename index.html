@@ -1807,6 +1807,8 @@ if(foot){
 // pies de Proyectos y Nosotros: misma bola (solo se ve en vertical)
 var pn=[].slice.call(document.querySelectorAll('.mz-foot .bola-box.bola-pn')).map(function(e){return new Bola(e,'look')});
 var all=(foot?[b]:[]).concat(pn);
+// ordenador: la bola del pie de Proyectos sigue al ratón, como la del inicio
+if(!red&&!mob.matches)pn.forEach(function(x){var away=0;addEventListener('pointermove',function(e){if(e.pointerType!=='mouse'||matchMedia('(max-width:760px)').matches)return;var r=x.el.getBoundingClientRect();if(!r.width)return;clearTimeout(away);away=setTimeout(function(){x.setTarget(BACK)},5000);var dx=(e.clientX-(r.left+r.width/2))/(innerWidth*.5),m=Math.min(.999,(Math.abs(dx)-.1)/.8);x.setTarget(Math.abs(dx)<.1?FRONT:dx<0?LEFT[Math.floor(m*LEFT.length)]:RIGHT[Math.floor(m*RIGHT.length)])},{passive:true})});
 // vertical (móvil): la bola del pie gira sin parar
 if(all.length&&!red){var mqv=matchMedia('(max-width:760px)');if(mqv.matches)all.forEach(function(x){x.loop(true)});var held=false,rs=0;function ch(){held=false;clearTimeout(rs);all.forEach(function(x){x.loop(mqv.matches)})}(mqv.addEventListener?mqv.addEventListener('change',ch):mqv.addListener(ch));
   // vertical: en cuanto el dedo toca la pantalla (donde sea) la cabeza se para; al soltar arranca al momento, acelerando en 3 fotogramas
@@ -1849,6 +1851,19 @@ if(f404)new Bola(f404,'loop');
 .thumb.apv video{opacity:1}
 .thumb.ap .ratio{opacity:0}
 </style>
+<style id="fix-desk-1223">
+/* ordenador: logo de portada un 30 % menor (mismos márgenes), logo de Proyectos/Nosotros menor y más esquinado, pie de Proyectos igual que el de inicio */
+@media (min-width:761px){
+  #v-home .logo{width:calc(clamp(270px,38vw,640px)*.7)}
+  #v-home .hero{min-height:calc(clamp(450px,59vh,670px) - clamp(270px,38vw,640px)*.12411)}
+  body .glogo{width:clamp(112px,8.2vw,142px);top:clamp(14px,1.15vw,22px);right:var(--gut)}
+  body.pro-b.hdfree[data-v="nosotros"] .glogo{top:calc(var(--endY,0px) + clamp(14px,1.15vw,22px))}
+  body #v-pro .mosaic .mz-wrap{display:none}
+  body #v-pro .mosaic .mz-foot{--bw:clamp(56px,5.4vw,84px);position:relative;align-items:flex-end;justify-content:flex-start;min-height:calc(var(--bw)*1.243 + 52px);padding:10px var(--gut) 18px}
+  body #v-pro .mz-foot .bola-pn{display:block;position:absolute;left:50%;right:auto;transform:translateX(-50%);bottom:21px;width:var(--bw)}
+}
+</style>
+
 <style id="ytm-css">
 /* ficha de vídeo flotante: YouTube dentro de la web con controles propios */
 .wi[data-yt]>a{cursor:pointer}.wi:not([data-yt])>a{cursor:default}
