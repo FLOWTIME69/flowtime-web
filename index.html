@@ -1491,7 +1491,7 @@ window.FLA=(function(){
       t+=dt;if(x===null)x=innerWidth+h;x-=dt*Math.max(110,innerWidth*.09);var w=t*9,s=Math.sin(w);
       F.x=x;F.y=innerHeight-238*u-Math.abs(Math.cos(w))*h*.07;F.r.t=-3+s*3;limbs(-s*34,-10+s*34,s*36-6,-s*36+4);F.sq.t=Math.cos(w*2)*.07;look(-.3,0);F.mo.t=0;
       if(x<-h)return false})}
-  var acts=[[sit,35],[peekBehind,30],[peek,20],[peekSide,15]];
+  var acts=[[sit,38],[peekBehind,32],[peek,15],[peekSide,15]];
   function bottom(){return scrollY+innerHeight>=document.documentElement.scrollHeight-6}
   function random(){
     // al tocar el fondo de la página nunca sale por debajo
