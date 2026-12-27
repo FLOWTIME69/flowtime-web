@@ -294,7 +294,11 @@ M.topcoche={w:700,
 
 /* 13. El arranque del videoclip: se abre el iris, llora, entra el rótulo, mira arriba, se ralentiza y ahí se queda */
 M.aprenderas={w:500,
- entra(p){const v=$('.cartelon video',p);prepara(v);if(R['ap-rotulo'].suyo)return;v.loop=false;dale(v,RM?7.3:0)}
+ // en negro hasta que corre el primer fotograma: si no, asoma el final antes de abrirse el iris
+ entra(p,w){const c=$('.cartelon',p),v=$('video',c),ya=()=>c.classList.add('ya');c.classList.remove('ya');prepara(v);if(R['ap-rotulo'].suyo||RM||quieto)ya();if(R['ap-rotulo'].suyo)return;v.loop=false;dale(v,RM?7.3:0);
+  const n=this._n=(this._n||0)+1,mira=()=>{if(n!==this._n||pgs[cur]!==p)return;if(!v.paused&&!v.seeking&&v.readyState>1&&v.currentTime>0&&v.currentTime<7)return ya();requestAnimationFrame(mira)};mira();
+  setTimeout(()=>{if(n===this._n&&v.paused&&pgs[cur]===p)ya()},2500)},
+ sale(p){this._n=(this._n||0)+1;$('.cartelon',p).classList.remove('ya')}
 };
 
 /* 14. Líneas dibujadas a mano entre las ventanas, que tiemblan como en un dibujo animado */
