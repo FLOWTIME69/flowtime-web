@@ -91,7 +91,8 @@ window.LLUVIA=(caja,src)=>new Promise((si,no)=>{
   mx.fillRect(0,0,960,540);const gr=mx.createLinearGradient(0,232,0,400);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#000');mx.strokeStyle=mx.fillStyle=gr;
   mx.beginPath();[[258,212],[262,180],[318,150],[420,146],[455,116],[530,107],[602,118],[655,145],[702,152],[716,180],[712,218],[664,240],[600,246],[400,248],[266,240]].forEach(([x,y],i)=>i?mx.lineTo(x,y):mx.moveTo(x,y));mx.fill();
   tr([[352,212],[306,298],[302,410]],62);tr([[640,215],[718,298],[706,410]],62);tr([[600,236],[670,305],[672,392]],46);
-  const mb=lz(480,270),bx=mb.getContext('2d');bx.filter='blur(4px)';bx.drawImage(mc,0,0,480,270);tx(5,'N',mb);const uY=un('Y'),uK=un('K');
+  const mb=lz(480,270),bx=mb.getContext('2d');// Safari no tiene filter en los lienzos: el desenfoque se hace reduciendo y ampliando
+  if('filter' in bx){bx.filter='blur(4px)';bx.drawImage(mc,0,0,480,270)}else{const k=lz(48,27),z=k.getContext('2d');z.imageSmoothingQuality=bx.imageSmoothingQuality='high';z.drawImage(mc,0,0,48,27);bx.drawImage(k,0,0,480,270)}tx(5,'N',mb);const uY=un('Y'),uK=un('K');
   // --- gotas de la lente
   const GW=1152,GH=648,gc=lz(GW,GH),gx=gc.getContext('2d'),sc=lz(1280,720),sx=sc.getContext('2d'),ec=lz(384,216),ex=ec.getContext('2d');
   const sello=Array.from({length:7},(_,n)=>{const N=96,k=lz(N,N),x=k.getContext('2d'),d=x.createImageData(N,N),f=[az(0,6),az(0,6),az(0,6)],m=az(.08,.2);
