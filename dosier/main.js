@@ -31,8 +31,13 @@ function coloca(k){const r=R[k];
 const vids=c=>$$('video[data-r]',c);
 const prepara=v=>{if(v.dataset.ok)return;const r=R[v.dataset.r];v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.loop=v.loop||v.dataset.on!=='no';v.preload='auto';if(r.p)v.poster=r.p;else v.removeAttribute('poster');if(r.v)v.src=r.v;else v.removeAttribute('src');v.dataset.ok=1};
 const suelta=v=>{if(!v.dataset.ok)return;v.pause();v.removeAttribute('src');v.load();delete v.dataset.ok};
+// cargar o soltar un vídeo ocupa a la gráfica: se hace con la página quieta, de uno en uno
+let cola=[],colaT=0;const turno=()=>{colaT=0;if(an||td||performance.now()<calma){colaT=setTimeout(turno,120);return}const f=cola.shift();if(f){f();if(cola.length)colaT=setTimeout(turno,90)}};
+const luego=f=>{cola.push(f);colaT||=setTimeout(turno,120)};
+const lejos=v=>Math.abs(pgs.indexOf(v.closest('.pg'))-cur)>1;
+const sueltaLuego=p=>vids(p).forEach(v=>v.dataset.ok&&luego(()=>lejos(v)&&suelta(v))),preparaLuego=p=>vids(p).forEach(v=>v.dataset.ok||luego(()=>lejos(v)||prepara(v)));
 const dale=(v,desde)=>{prepara(v);if(!R[v.dataset.r].v)return;if(desde==null&&v.ended&&!v.loop)return; // los que acaban parados se quedan en su último fotograma
- if(desde!=null)try{v.currentTime=desde}catch(e){}if(quieto)return;const p=v.play();if(p)p.catch(e=>{if(e.name==='NotAllowedError')bloq=true})};
+ if(desde!=null&&(v.currentTime!==desde||v.ended))try{v.currentTime=desde}catch(e){}if(quieto)return;const p=v.play();if(p)p.catch(e=>{if(e.name==='NotAllowedError')bloq=true})};
 const activos=p=>vids(p).filter(v=>!v.dataset.on||v.dataset.vivo);
 // si el navegador no deja arrancar los vídeos solos, arrancan con el primer gesto
 const despierta=()=>{if(!bloq||quieto)return;bloq=false;activos(pgs[cur]).forEach(v=>{if(v.paused&&v.dataset.ok)v.play().catch(()=>{})})};
@@ -40,7 +45,7 @@ const despierta=()=>{if(!bloq||quieto)return;bloq=false;activos(pgs[cur]).forEac
 
 /* ---------- páginas: se activan al cruzar media pantalla y se recogen al salir del todo ---------- */
 const ACTOS={I:'Qué hacemos',II:'Qué hemos hecho',III:'Qué nos hace diferentes',IV:'Contacto'};
-const sucias=new Set();
+const sucias=new Set();let an=0,td=null,calma=0;
 function limpia(p){sucias.delete(p);M[p.id]?.sale?.(p);vids(p).forEach(v=>{v.pause();delete v.dataset.vivo});p.classList.remove('vista','ojo','pun','fin','jack','gana','mira','off','tira-ya','abierto','posado')}
 function activa(i,otra){
  if(i===cur&&!otra)return;const a=pgs[cur],b=pgs[i];
@@ -48,7 +53,7 @@ function activa(i,otra){
  if(a&&a!==b){sucias.add(a);vids(a).forEach(v=>v.pause())}
  if(a===b||sucias.has(b))limpia(b);
  cur=i;hecho=false;
- pgs.forEach((p,k)=>{if(Math.abs(k-i)>1&&!sucias.has(p))vids(p).forEach(suelta)});
+ pgs.forEach((p,k)=>{if(Math.abs(k-i)>1&&!sucias.has(p))sueltaLuego(p)});calma=performance.now()+650;
  vids(b).forEach(prepara);
  b.classList.add('vista');body.dataset.p=b.id;
  // al abrir el dosier solo se ve el logo; el índice y los mandos llegan cuando ya está escrito
@@ -60,20 +65,22 @@ function activa(i,otra){
  activos(b).forEach(v=>dale(v,0));
  const m=M[b.id]||{};m.entra?.(b);
  if(RM)remate();else espera(m.w??1200,remate);
- espera(700,()=>{[i+1,i-1].forEach(k=>pgs[k]&&vids(pgs[k]).forEach(prepara));$$('img',pgs[i+1]||b).forEach(x=>x.decode?.().catch(()=>{}))});
+ espera(700,()=>{[i+1,i-1].forEach(k=>pgs[k]&&preparaLuego(pgs[k]));$$('img',pgs[i+1]||b).forEach(x=>x.decode?.().catch(()=>{}))});
  pintaNota();
 }
 function remate(){if(hecho)return;hecho=true;const p=pgs[cur];p.classList.add('pun');M[p.id]?.pun?.(p)}
-D.addEventListener('scroll',()=>{const h=alto(),y=D.scrollTop,i=Math.max(0,Math.min(pgs.length-1,Math.round(y/h)));if(i!==cur&&!congelado)activa(i);sucias.forEach(p=>{if(p!==pgs[cur]&&Math.abs(pgs.indexOf(p)*h-y)>=h-2){limpia(p);if(Math.abs(pgs.indexOf(p)-cur)>1)vids(p).forEach(suelta)}})},{passive:true});
+D.addEventListener('scroll',()=>{const h=alto(),y=D.scrollTop,i=Math.max(0,Math.min(pgs.length-1,Math.round(y/h)));if(i!==cur&&!congelado)activa(i);sucias.forEach(p=>{if(p!==pgs[cur]&&Math.abs(pgs.indexOf(p)*h-y)>=h-2){limpia(p);if(Math.abs(pgs.indexOf(p)-cur)>1)sueltaLuego(p)}})},{passive:true});
 
 /* ---------- movimiento ---------- */
-let an=0,dest=0,congelado=false;
+let dest=0,congelado=false;
+// mover el grano mientras la página frena atasca a la gráfica un cuarto de segundo: espera quieto y sigue al parar
+const gn=$('.grano');let gT=0;const aquieta=ms=>{gn.style.animationPlayState='paused';clearTimeout(gT);gT=setTimeout(()=>gn.style.animationPlayState='',ms)};
 const para=()=>{if(!an)return;cancelAnimationFrame(an);an=0;D.classList.remove('libre')};
 function va(i,seco){
  i=Math.max(0,Math.min(pgs.length-1,i));const h=alto(),y1=i*h,y0=D.scrollTop;para();dest=i;
  if(seco||pres||RM||Math.abs(y1-y0)>h*1.6){D.scrollTop=y1;if(i!==cur)activa(i);return}
  if(Math.abs(y1-y0)<1)return;
- D.classList.add('libre');const T=680;let t0=0;
+ D.classList.add('libre');const T=680;aquieta(T+500);let t0=0;
  const g=t=>{t0=t0||t;const q=Math.min(1,(t-t0)/T),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;D.scrollTop=y0+(y1-y0)*e;if(q<1)an=requestAnimationFrame(g);else{an=0;D.scrollTop=y1;D.classList.remove('libre');if(cur!==i)activa(i)}};an=requestAnimationFrame(g);
 }
 const repite=()=>activa(cur,true),sig=()=>va((an?dest:cur)+1),ant=()=>va((an?dest:cur)-1);
@@ -319,7 +326,7 @@ M.contacto={w:900,
  // al llegar hay un hilo de luz, pintado antes de entrar; con la página puesta, el proyector sube hasta su sitio
  _t:9e3,
  async _luz(p){if(this._r===null||!window.RAYOS)return;try{this._r=await(this._r??=RAYOS(p,$('.lg',p)))}catch(e){this._r=null;return console.warn('rayos',e)}const P=RM||pgs[cur]===p&&this._on?1:.4;this._r.pinta(this._t,P);$('.tenue',p).style.opacity=P;return this._r},
- monta(p){setTimeout(()=>this._luz(p),6500);let r=0;addEventListener('resize',()=>{clearTimeout(r);r=setTimeout(()=>this._r&&this._luz(p),200)})},
+ monta(p){setTimeout(()=>luego(()=>this._luz(p)),6500);let r=0;addEventListener('resize',()=>{clearTimeout(r);r=setTimeout(()=>this._r&&this._luz(p),200)})},
  sale(p){this._on=false;if(this._r)this._luz(p)},
  async entra(p){this._on=false;const R=await this._luz(p);if(!R||RM||pgs[cur]!==p)return;let u=0,z=0;const te=$('.tenue',p);
   bucle(t=>{const T=this._t+=Math.min(100,t-(u||t));z+=u?Math.min(100,t-u):0;u=t;const q=Math.min(1,Math.max(0,z-350)/2200),g=.4+.6*q*q*(3-2*q);this._on=q===1;R.pinta(T,g*(1+.03*Math.sin(T*.0131)*Math.sin(T*.0037)));te.style.opacity=g.toFixed(3)})},
@@ -394,11 +401,11 @@ addEventListener('keydown',e=>{
  else if(/^[rR]$/.test(k))repite();else if(/^[mM]$/.test(k)){rev=!rev;$('#revision').hidden=!rev;pintaNota()}
 });
 /* rueda o dedo: un gesto, una página */
-let acu=0,tr=0,bloqueo=0;
-addEventListener('wheel',e=>{if(capa()||e.target.closest('#revision')||e.ctrlKey)return;e.preventDefault();const t=performance.now();if(t-tr>220)acu=0;tr=t;if(t<bloqueo){bloqueo=Math.max(bloqueo,t+90);return}acu+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(acu)>30){acu>0?sig():ant();acu=0;bloqueo=t+(pres?450:720)}},{passive:false});
-let td=null,arr=0;
+let acu=0,tr=0,bloqueo=0,fza=0,suelo=0,ultima=0;
+addEventListener('wheel',e=>{if(capa()||e.target.closest('#revision')||e.ctrlKey)return;e.preventDefault();const t=performance.now();if(t-tr>220)acu=0;tr=t;const d=Math.max(Math.abs(e.deltaX),Math.abs(e.deltaY)),rueda=e.deltaMode===1||Math.abs(e.wheelDeltaY||0)>=120&&Math.abs(e.wheelDeltaY)%120===0;if(d<=fza)suelo=d;fza=d;if(t<bloqueo){acu=0;if(rueda)return;if(t<ultima+720||d<=suelo*2+8){bloqueo=Math.max(bloqueo,t+90);return}}acu+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(acu)>30){acu>0?sig():ant();acu=0;ultima=t;bloqueo=t+(pres?450:720)}},{passive:false});
+let arr=0;
 D.addEventListener('touchstart',e=>{if(e.touches.length>1||e.target.closest('.mesa .c')){td=null;return}const t=e.touches[0],h=alto();td={y:t.clientY,x:t.clientX,s:D.scrollTop,p:an?dest:Math.round(D.scrollTop/h),l:t.clientY,t:e.timeStamp,v:0,m:0};para()},{passive:true});
-D.addEventListener('touchmove',e=>{if(!td)return;const y=e.touches[0].clientY,dy=td.y-y;if(!td.m&&Math.abs(dy)<8)return;if(e.cancelable)e.preventDefault();td.m=1;D.classList.add('libre');const dt=Math.max(1,e.timeStamp-td.t);td.v=.6*(td.l-y)/dt+.4*td.v;td.l=y;td.t=e.timeStamp;const h=alto();D.scrollTop=td.s+Math.max(-h,Math.min(h,dy))},{passive:false});
+D.addEventListener('touchmove',e=>{if(!td)return;const y=e.touches[0].clientY,dy=td.y-y;if(!td.m&&Math.abs(dy)<8)return;if(e.cancelable)e.preventDefault();td.m=1;D.classList.add('libre');aquieta(1200);const dt=Math.max(1,e.timeStamp-td.t);td.v=.6*(td.l-y)/dt+.4*td.v;td.l=y;td.t=e.timeStamp;const h=alto();D.scrollTop=td.s+Math.max(-h,Math.min(h,dy))},{passive:false});
 const deja=e=>{if(!td)return;const q=td;td=null;if(!q.m){if(Math.abs(D.scrollTop-q.p*alto())>1)va(q.p);return}arr=performance.now();const dy=q.y-q.l,h=alto(),v=e.timeStamp-q.t<90?q.v:0;D.classList.remove('libre');va(Math.abs(v)>.3||Math.abs(dy)>h*.14?q.p+Math.sign(Math.abs(v)>.3?v:dy):q.p)};
 D.addEventListener('touchend',deja,{passive:true});D.addEventListener('touchcancel',deja,{passive:true});
 addEventListener('click',e=>{if(performance.now()-arr<350){e.preventDefault();e.stopPropagation()}},true);
