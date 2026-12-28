@@ -577,3 +577,27 @@ h2 em{font-family:var(--se);font-style:italic;font-weight:400;letter-spacing:-.0
 /* 16 el logo ilumina la sala: rayos por detrás de él y un reflejo rojo en la lana y las butacas */
 .rayos{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;pointer-events:none}
 .tenue{opacity:0;position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;background:radial-gradient(62% 78% at 50% 36%,#3b1511,#220a08 45%,#0d0302 72%,#000)}
+
+/* pantallas difíciles: móviles bajos, tableta y móvil tumbado */
+@media (max-aspect-ratio:4/5){
+/* casting: la segunda línea espera a que su franja se haya abierto, para no pisar el nombre de encima */
+.cara.gr p span{overflow:hidden;animation:linea .22s .24s ease-out both}@keyframes linea{from{max-height:0;opacity:0}to{max-height:1.4em;opacity:1}}
+}
+@media (max-aspect-ratio:4/5) and (max-width:600px){
+/* top coche: la imagen cede altura para que «Coche» no llegue a la frase */
+#topcoche{--h:min(58vh,112vw,calc(var(--vh) - 27.7vw - 230px))}
+}
+@media (max-aspect-ratio:4/5) and (max-height:745px){
+/* pantomima: la imagen cede altura y todo cabe entre las pestañas y los mandos */
+#pantomima h2{font-size:13.5vw;padding:.1em 0 .24em;margin-bottom:.26em}
+#pantomima .tela{height:min(68.7vw,max(96px,calc(var(--vh) - 442px)));aspect-ratio:auto}
+#pantomima .iz{margin:14px 0 8px}
+}
+/* top coche: con el logo cerca, «Top» cae desde debajo de su pestaña */
+@media (min-aspect-ratio:4/5){
+.posado#topcoche h2 .top{animation-name:cae-b}
+@keyframes cae-b{0%{opacity:0;transform:translateY(calc(var(--tab) + var(--u)*12.5 - var(--vh)/2));animation-timing-function:cubic-bezier(.5,0,.9,.6)}14%{opacity:1}42%{transform:none;animation-timing-function:ease-out}56%{transform:translateY(calc(var(--u)*1.5)) scaleY(.86);animation-timing-function:ease-in-out}78%{transform:translateY(calc(var(--u)*-.45)) scaleY(1.03);animation-timing-function:ease-in-out}100%{transform:none}}
+}
+@media (min-aspect-ratio:3/2){.posado#topcoche h2 .top{animation-name:cae}}
+/* tacos, móvil tumbado: las letras esperan al golpe algo más arriba, lejos de los mandos */
+@media (max-height:480px) and (min-aspect-ratio:1/1){#tacos h2{bottom:19%}}
