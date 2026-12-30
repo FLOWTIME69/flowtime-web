@@ -105,7 +105,7 @@ window.LLUVIA=(caja,src)=>new Promise((si,no)=>{
   // --- salpicaduras
   let P=[];const sal=(x,y,k,n)=>{for(let i=0;i<n;i++)P.push({x,y,u:az(-.034,.034)*k,w:-az(.035,.115)*k,t:0,m:az(.1,.26)*Math.sqrt(k),g:.55*k,r:az(.6,1.25)*k})};
   const pong=()=>{const W=Math.min(2240,Math.round(caja.clientWidth*Math.min(devicePixelRatio||1,2)*esc));if(Math.abs(c.width-W)>2){c.width=W;c.height=Math.round(W*9/16);gl.viewport(0,0,c.width,c.height)}};
-  let edad=0,esc=1,T0=az(20,60),ult=0,len=0,cnt=0,arr=0;const uG=tx(2,'G',gc),uS=tx(3,'S',sc),uE=tx(4,'E',ec);
+  let edad=0,esc=matchMedia('(pointer:coarse)').matches?.75:1,T0=az(20,60),ult=0,len=0,cnt=0,arr=0;const uG=tx(2,'G',gc),uS=tx(3,'S',sc),uE=tx(4,'E',ec);
   const paso=d=>{
    // la lente: caen gotas nuevas, crecen, se tragan a las vecinas y las grandes resbalan a tirones
    if(LENTE){if(Math.random()<d*1.5)nace(az(4,7));if(Math.random()<d*1.9)nace(az(8,16));if(Math.random()<d*.42)nace(az(17,26));
