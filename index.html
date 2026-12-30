@@ -1176,19 +1176,9 @@ window.FLA=(function(){
     return o;
   }
 
-  // ---------- el resto de la web aparece como líquido 2D: se licúa (desplazamiento + desenfoque + umbral "gooey") y se asienta
-  var T_REV=FLY0-.05,REV_DUR=.8,LAND=FLY0+.97,TOT=FLY0+.8+REV_DUR,groups=[],gState=[],svgf=null;
-  function mkFilters(){
-    if(svgf)return;var ns='http://www.w3.org/2000/svg';svgf=document.createElementNS(ns,'svg');svgf.setAttribute('width','0');svgf.setAttribute('height','0');svgf.setAttribute('aria-hidden','true');svgf.style.cssText='position:absolute;width:0;height:0';
-    var h='';for(var j=0;j<4;j++)h+='<filter id="ixl'+j+'" x="-14%" y="-14%" width="128%" height="128%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".006 .011" numOctaves="2" seed="'+(j*7+3)+'" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0" result="b"/><feColorMatrix in="b" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>';
-    svgf.innerHTML=h;document.body.appendChild(svgf);
-  }
+  // ---------- el resto de la web entra con un fundido, bloque a bloque, según el logo los deja atrás
+  var T_REV=FLY0-.05,REV_DUR=.6,LAND=FLY0+.97,TOT=FLY0+.8+REV_DUR,groups=[],gState=[];
   var EO=function(x){return 1-Math.pow(1-x,3)};
-  function setLiq(j,u){
-    var f=svgf.querySelector('#ixl'+j),k=Math.pow(1-u,2);
-    f.querySelector('feDisplacementMap').setAttribute('scale',(38*k).toFixed(2));
-    f.querySelector('feGaussianBlur').setAttribute('stdDeviation',(3*k).toFixed(2));
-  }
   var gStart=[T_REV,T_REV,T_REV,T_REV];
   function collect(){
     var q=function(sel){return Array.prototype.slice.call(document.querySelectorAll(sel))};
@@ -1205,59 +1195,14 @@ window.FLA=(function(){
       for(var t=FLY0+.5;t<st;t+=.02){var o=params(t);if(o.y+o.h<top-40){st=t;break}}
       gStart[j]=Math.min(FLY0+.8,st+(j===3?.05:0))});
   }
-  // ---------- el mismo líquido, pero para los vídeos en la tarjeta gráfica: el filtro SVG recalculaba el ruido entero en cada fotograma
-  var G3=null;
-  function prepG(){
-    if(G3)finG();
-    var ths=[],R=Math.min(window.devicePixelRatio||1,2),vw=CW(),vh=CH();
-    [2,3].forEach(function(j){groups[j].forEach(function(e){(e.matches('.thumb')?[e]:[].slice.call(e.querySelectorAll('.thumb'))).forEach(function(t){
-      var r=t.getBoundingClientRect(),i=t.querySelector('img');if(i&&r.width&&r.top<vh+30&&r.bottom>-30)ths.push({e:t,i:i,j:j})})})});
-    if(!ths.length||!window.createImageBitmap)return;
-    var c=document.createElement('canvas'),gl=null;try{gl=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false})}catch(x){}if(!gl)return;
-    var vs='attribute vec2 a;uniform vec4 q;uniform vec2 s;varying vec2 p;void main(){p=a*(q.zw+140.)-70.;vec2 c=(q.xy+p)/s*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);}',
-    fs='precision highp float;varying vec2 p;uniform vec4 q;uniform sampler2D im,no;uniform vec2 im2;uniform float k,al,ra,px;'+
-      'vec4 co(vec2 u){vec2 d=abs(u-q.zw*.5)-q.zw*.5+ra;float m=clamp(.5-(length(max(d,0.))+min(max(d.x,d.y),0.)-ra)*px,0.,1.);if(m<=0.)return vec4(0.);float e=max(q.z/im2.x,q.w/im2.y);return vec4(texture2D(im,(u-q.zw*.5)/(im2*e)+.5).rgb,1.)*m;}'+
-      'void main(){vec2 n=texture2D(no,(p+70.)/vec2(1600.,960.)).rg,u=p+38.*k*(n-.5);float s=3.*k;vec4 c=co(u);if(s>.25){vec2 a=vec2(s,0.),b=vec2(s*.7071);c=c*.2+.12*(co(u+a)+co(u-a)+co(u+a.yx)+co(u-a.yx))+.08*(co(u+b)+co(u-b)+co(u+vec2(b.x,-b.y))+co(u-vec2(b.x,-b.y)));}gl_FragColor=c*al;}';
-    function sh(t,x){var o=gl.createShader(t);gl.shaderSource(o,x);gl.compileShader(o);return o}
-    var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;
-    gl.useProgram(pr);var U={};['q','s','im','no','im2','k','al','ra','px'].forEach(function(n){U[n]=gl.getUniformLocation(pr,n)});
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);var a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    function tex(src){var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(function(x){gl.texParameteri(gl.TEXTURE_2D,x[0],x[1])});return t}
-    // el lienzo mide solo la franja de los vídeos
-    var y0=1e9;ths.forEach(function(h){y0=Math.min(y0,h.e.getBoundingClientRect().top)});y0=Math.max(0,Math.floor(y0-70));vh-=y0;
-    c.width=Math.round(vw*R);c.height=Math.round(vh*R);c.setAttribute('aria-hidden','true');c.style.cssText='position:fixed;left:0;top:'+y0+'px;width:'+vw+'px;height:'+vh+'px;pointer-events:none';
-    var g=G3={gl:gl,c:c,U:U,R:R,vw:vw,vh:vh,y0:y0,ths:ths,ok:false};
-    c.addEventListener('webglcontextlost',function(){if(G3===g)finG()});
-    var ruido=new Promise(function(si,no){var m=new Image();m.onload=function(){try{var k=document.createElement('canvas');k.width=400;k.height=240;k.getContext('2d').drawImage(m,0,0,400,240);g.no=tex(k);si()}catch(x){no(x)}};m.onerror=no;
-      m.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240"><filter id="n" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".024 .044" numOctaves="2" seed="17"/></filter><rect width="400" height="240" filter="url(#n)"/></svg>')});
-    Promise.all([ruido].concat(ths.map(function(h){return h.i.decode().then(function(){
-      var r=h.e.getBoundingClientRect(),e=Math.max(r.width/h.i.naturalWidth,r.height/h.i.naturalHeight)*R,w=Math.round(h.i.naturalWidth*e),q=Math.round(h.i.naturalHeight*e),f=function(){return createImageBitmap(h.i)};
-      return e<1?createImageBitmap(h.i,{resizeWidth:w,resizeHeight:q,resizeQuality:'high'}).catch(f):f()}).then(function(b){if(G3!==g)return;h.t=tex(b);h.w=b.width;h.h=b.height;if(b.close)b.close()})}))).then(function(){
-      if(G3!==g)return;var w=document.querySelector('#v-home .wall');w.insertBefore(c,w.firstChild);g.ok=true;pintaG([0,0,0,0])   // un dibujo invisible: deja la gráfica preparada antes de que haga falta
-    }).catch(function(){if(G3===g)finG()});
-  }
-  function pintaG(us){var g=G3,gl=g.gl,U=g.U;gl.viewport(0,0,g.c.width,g.c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform2f(U.s,g.vw,g.vh);gl.uniform1i(U.im,0);gl.uniform1i(U.no,1);gl.uniform1f(U.px,g.R);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,g.no);gl.activeTexture(gl.TEXTURE0);
-    g.ths.forEach(function(h){var u=us[h.j];if(u<0||u>=1)return;if(!h.r||u===0){h.r=h.e.getBoundingClientRect();h.b=parseFloat(getComputedStyle(h.e).borderTopLeftRadius)||0}var r=h.r;
-      gl.bindTexture(gl.TEXTURE_2D,h.t);gl.uniform4f(U.q,r.left,r.top-g.y0,r.width,r.height);gl.uniform2f(U.im2,h.w,h.h);gl.uniform1f(U.ra,h.b);gl.uniform1f(U.k,Math.pow(1-EO(u),2));gl.uniform1f(U.al,Math.min(1,u*2.6));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)})}
-  function finG(){var g=G3;G3=null;if(!g)return;g.ths.forEach(function(h){h.e.classList.remove('lqx')});g.c.remove();var x=g.gl.getExtension('WEBGL_lose_context');if(x)setTimeout(function(){x.loseContext()},50)}
-  function clearReveal(){finG();groups.forEach(function(g){g.forEach(function(e){e.style.opacity='';e.style.filter=''})});gState=[-2,-2,-2,-2]}
-  var usaG=0;
+  function clearReveal(){groups.forEach(function(g){g.forEach(function(e){e.style.opacity=''})});gState=[-2,-2,-2,-2]}
   function reveal(t){
-    if(!groups.length||!svgf)return;
-    var us=[0,1,2,3].map(function(j){var u=(t-gStart[j])/REV_DUR;return u<=0?-1:Math.min(1,u)}),usa=G3&&G3.ok;
-    if(usa&&!usaG){if(us[2]>0||us[3]>0)usa=false;else usaG=1}   // si no llegó a tiempo, se queda el filtro de siempre
-    if(usa&&(us[2]>=0||us[3]>=0))pintaG(us);
+    if(!groups.length)return;
     for(var j=0;j<4;j++){
       var u=Math.max(0,Math.min(1,(t-gStart[j])/REV_DUR)),on=u>0&&u<1;
-      if(u<=0){if(gState[j]!==-1){gState[j]=-1;groups[j].forEach(function(e){e.style.opacity='0';e.style.filter=''})}continue}
-      if(u>=1){if(gState[j]!==9){gState[j]=9;groups[j].forEach(function(e){e.style.opacity='';e.style.filter=''});if(usa&&j>1)G3.ths.forEach(function(h){if(h.j===j){h.e.classList.remove('lqx');var l=h.e.querySelector('.legend');if(l)l.style.filter=''}})}continue}
-      setLiq(j,EO(u));
-      var op=String(Math.min(1,u*2.6)),fi='url(#ixl'+j+')';
-      if(gState[j]!==1){gState[j]=1;groups[j].forEach(function(e){e._f=e.getBoundingClientRect().top<CH()+40});if(usa&&j>1)G3.ths.forEach(function(h){if(h.j===j)h.e.classList.add('lqx')})}
-      groups[j].forEach(function(e){e.style.opacity=op;if(e._f&&!(usa&&j>1&&e.closest('.wall')))e.style.filter=fi});
-      if(usa&&j>1)G3.ths.forEach(function(h){if(h.j!==j)return;var l=h.e.querySelector('.legend');if(l&&l.offsetWidth)l.style.filter=fi});
+      if(u<=0){if(gState[j]!==-1){gState[j]=-1;groups[j].forEach(function(e){e.style.opacity='0'})}continue}
+      if(u>=1){if(gState[j]!==9){gState[j]=9;groups[j].forEach(function(e){e.style.opacity=''})}continue}
+      gState[j]=1;var op=EO(u).toFixed(3);groups[j].forEach(function(e){e.style.opacity=op});
     }
   }
   // ---------- bloqueo de scroll durante la intro SIN quitar la barra (así no hay salto al terminar)
@@ -1288,7 +1233,7 @@ window.FLA=(function(){
   function play(){
     if(reduce||!ready)return;
     window.scrollTo(0,0);landed=false;shift=0;playing=true;
-    mkFilters();collect();usaG=0;reveal(0);prepG();lock(true);document.body.classList.remove('intro-reveal');document.body.classList.add('intro-run');
+    collect();reveal(0);lock(true);document.body.classList.remove('intro-reveal');document.body.classList.add('intro-run');
     cv.style.display='block';window.__vuela=1;ukk=null;
     render(0);var ic=document.getElementById('icover');if(ic)ic.remove();
     t0=performance.now();FLA.t0=t0;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
@@ -1298,7 +1243,7 @@ window.FLA=(function(){
   addEventListener('keydown',function(e){if(playing&&(e.key==='Escape'||e.key===' '||e.key==='Enter'))skip()});
   function ihome(){return (document.body.getAttribute('data-v')||'home')==='home'}if(!ihome()){var ic0=document.getElementById('icover');if(ic0)ic0.remove()}(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){if((window.__introAuto||'A')!=='A')return;if(ready&&!reduce&&ihome())play();else end()});
   window.__introA=window.__intro={play:function(){if(!ready)return;document.body.setAttribute('data-v','home');play()},
-    freeze:function(t){mkFilters();if(!groups.length)collect();document.body.classList.add('intro-run');cv.style.display='block';if(!G3)prepG();render(t);reveal(t)},end:end,TOT:TOT};
+    freeze:function(t){if(!groups.length)collect();document.body.classList.add('intro-run');cv.style.display='block';render(t);reveal(t)},end:end,TOT:TOT};
 })();
 </script>
 <script>/* Detalles de la web: (1) el mu\u00f1eco viajero que sobrevuela la portada y (5) el email que se copia con confeti de fresas. */
@@ -2789,7 +2734,6 @@ $('[data-tc]').onclick=function(){foco=this;if(!tv){tv=document.createElement('d
 })();
 </script>
 <style id="pro2-css">
-.lqx{background:transparent!important}.lqx>img,.lqx>video{visibility:hidden}
 @font-face{font-family:Anybody;src:url(fonts/anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
 /* ===== Proyectos: al activar un título, la página toma la estética de ese proyecto en el dosier.
    La lista, la cabecera y el pie no se tocan: la escena va por detrás. --rx…--rh: el hueco libre (mitad derecha o, en móvil, la parte de arriba) ===== */
