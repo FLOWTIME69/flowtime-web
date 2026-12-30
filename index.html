@@ -2674,8 +2674,9 @@ var MF='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 function morfa(){var t9=performance.now();if(G4!==null||RM||!window.createImageBitmap)return;G4=0;
   var gl=cM.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false});if(!gl)return;
   var tam=innerWidth*Math.min(devicePixelRatio||1,2)<1500?[1600,900]:[2400,1350];
-  function bm(im,w,h){return im.decode().then(function(){return createImageBitmap(im,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'}).catch(function(){return createImageBitmap(im)})})}
-  Promise.all([bm(cart,1080,1423),bm($('.fijo',plano),tam[0],tam[1])]).then(function(B){
+  // copia propia de cada imagen: decodificar la de la página mientras carga en diferido falla en algunos equipos. Hasta tres intentos
+  function bm(u,w,h,n){return new Promise(function(si,no){var m=new Image();m.onload=function(){createImageBitmap(m,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'}).catch(function(){return createImageBitmap(m)}).then(si,no)};m.onerror=no;m.src=u}).catch(function(x){if((n||0)>1)throw x;return new Promise(function(si){setTimeout(si,500)}).then(function(){return bm(u,w,h,(n||0)+1)})})}
+  Promise.all([bm('nos/p-topcoche.webp',1080,1423),bm('nos/top-plano.webp',tam[0],tam[1])]).then(function(B){
     var vs='#version 300 es\nin vec2 a,d;uniform mat3 m;uniform vec4 z;uniform vec2 s;uniform float t;out vec2 p,u,v;const float N=.0052359;'+
       // a: punto en unidades del plano; z: ancho y alto del plano; u y v: dónde mirar en el cartel y en el plano
       'void main(){p=a;vec2 q=(a-t*d*.035)*z.xy,o=vec2(.0474*z.x,-.6615*z.y);float g=-N*t,W=.905*z.x;q-=o;q=vec2(cos(g)*q.x+sin(g)*q.y,-sin(g)*q.x+cos(g)*q.y);u=q/vec2(W,W*1.317593);v=a+(1.-t)*d*.035;'+
@@ -2748,7 +2749,7 @@ function centro(p){if(p===cine){setTimeout(function(){if(cine._ve)toca(cv,1)},17
 function sale(p){if(p===tra)cierra();if(p===cine){try{cv.currentTime=0}catch(e){}}}
 /* la lluvia se prepara en un hueco libre y no empieza a dibujarse hasta que el dedo para: así no compite con el cartel al abrirse */
 var uS=0,alt=0,TAC=matchMedia('(pointer:coarse)').matches;addEventListener('scroll',function(){uS=performance.now()},{passive:true});
-function lluvia(){geo();if(window.requestIdleCallback)requestIdleCallback(morfa,{timeout:900});else setTimeout(morfa,30);if(agua!==null||RM||!window.LLUVIA)return;agua=0;if(window.requestIdleCallback)requestIdleCallback(lluvia2,{timeout:1500});else setTimeout(lluvia2,60)}
+function lluvia(){geo();$$('.rec img').forEach(function(m){m.loading='eager'});if(window.requestIdleCallback)requestIdleCallback(morfa,{timeout:900});else setTimeout(morfa,30);if(agua!==null||RM||!window.LLUVIA)return;agua=0;if(window.requestIdleCallback)requestIdleCallback(lluvia2,{timeout:1500});else setTimeout(lluvia2,60)}
 function lluvia2(){LLUVIA(plano,'nos/top-plano.webp').then(function(a){agua=a;a.pinta(0);a.para();a.c.addEventListener('webglcontextlost',function(){a.c.remove();agua=0});tic()}).catch(function(){agua=0})}
 function rayos(){if(ray!==null||!window.RAYOS)return;ray=0;RAYOS(cine,lg).then(function(r){ray=r;tic()}).catch(function(){ray=0})}
 hace();
