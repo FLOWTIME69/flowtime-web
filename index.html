@@ -890,7 +890,7 @@ a,button,.thumb,.wi,.wv,video{-webkit-tap-highlight-color:transparent}
   // scroll suave con inercia, en toda la web
   (function(){
     if(matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(hover:none)').matches)return;
-    var tg=0,cur=0,vel=0,raf=0,ant=0,pon=0,de=document.documentElement,K=11;
+    var tg=0,cur=0,vel=0,raf=0,ant=0,pon=0,de=document.documentElement,K=22;
     function max(){return de.scrollHeight-innerHeight}
     function step(n){var h=Math.min(.05,Math.max(.001,(n-ant)/1000));ant=n;
       // muelle sin rebote: arranca y frena con suavidad
@@ -904,7 +904,7 @@ a,button,.thumb,.wi,.wv,video{-webkit-tap-highlight-color:transparent}
       if(/hidden/.test(getComputedStyle(de).overflowY+getComputedStyle(document.body).overflowY)||document.body.classList.contains('intro-run')||dentro(e))return;
       e.preventDefault();if(!raf){tg=cur=scrollY;vel=0;ant=performance.now()}
       var d=e.deltaMode===1?e.deltaY*32:e.deltaMode===2?e.deltaY*innerHeight:e.deltaY;
-      tg=Math.max(0,Math.min(max(),tg+d*.9));if(!raf)raf=requestAnimationFrame(step)},{passive:false});
+      tg=Math.max(0,Math.min(max(),tg+d));if(!raf)raf=requestAnimationFrame(step)},{passive:false});
     // teclado, barra o enlaces: mandan ellos
     addEventListener('scroll',function(){if(raf&&Math.abs(scrollY-pon)>4&&Math.abs(scrollY-cur)>4)para()},{passive:true});
     ['keydown','pointerdown'].forEach(function(t){addEventListener(t,para,{passive:true})});
